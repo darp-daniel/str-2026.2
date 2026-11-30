@@ -1,24 +1,44 @@
 #include "alarm.hpp"
-Alarm::Alarm() : active(false) {}
-Alarm::~Alarm() = default;
+
 void Alarm::ativar() {
   if (!active) {
     active = true;
     timeActivated = std::chrono::steady_clock::now();
   }
 }
-void Alarm::desativar() { active = false; }
+
+void Alarm::desativar() {
+  if (active) {
+    active = false;
+    timeActivated = std::chrono::steady_clock::time_point{};
+  }
+}
+
 bool Alarm::chamarBlock(std::chrono::steady_clock::time_point agora,
                         Block &blockActuator) {
-  if (active && std::chrono::duration_cast<std::chrono::milliseconds>(
-                    agora - timeActivated)
-                        .count() >= MAX_TIME_ACTIVE) {
-    if (!blockActuator.isBlocked()) {
-      blockActuator.lockByOverride();
-      active = false;
-      return true;
-    }
+  if (!active) {
+    return false;
+  }
+
+  auto elapsed_ms = std::chrono::duration_cast<std::chrono::milliseconds>(
+                        agora - timeActivated)
+                        .count();
+  if (elapsed_ms >= MAX_TIME_ACTIVE && !blockActuator.isBlocked()) {
+    blockActuator.lockByOverride();
+    return true;
   }
   return false;
 }
-bool Alarm::isActive() { return active; }
+
+bool Alarm::isActive() const { return active; }
+
+uint32_t
+Alarm::getElapsedMs(std::chrono::steady_clock::time_point agora) const {
+  if (!active) {
+    return 0;
+  }
+  auto elapsed_ms = std::chrono::duration_cast<std::chrono::milliseconds>(
+                        agora - timeActivated)
+                        .count();
+  return (elapsed_ms > 0) ? static_cast<uint32_t>(elapsed_ms) : 0;
+}
