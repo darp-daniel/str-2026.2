@@ -1,27 +1,26 @@
 #include "ignition.hpp"
 #include <chrono>
 
-Ignition::Ignition(float Dfrequency) {
-  std::chrono::steady_clock::time_point timeActivated;
-  bool state = flase;
-  frequency = Dfrequency;
-}
+Ignition::Ignition(float Dfrequency)
+    : timeIgnition{}, frequency(Dfrequency), state(false) {}
 
 Ignition::~Ignition() {}
 
-Ignition::lerSwitch(bool switch) { state = switch; }
+void Ignition::lerSwitch(bool switchState) { state = switchState; }
 
-Ignition::combustao(bool isVehicleBlocked) {
+void Ignition::combustao(uint32_t dt_ms, bool isVehicleBlocked) {
+  (void)dt_ms;
   if (state && !isVehicleBlocked) {
-    timeActivated = std::chrono::steady_clock::now();
-    frequency = 30.0f
+    timeIgnition = std::chrono::steady_clock::now();
+    frequency = 30.0f;
   } else {
     frequency = 0.0f;
-    if (!state)
-      time = 0;
+    if (!state) {
+      timeIgnition = std::chrono::steady_clock::time_point{};
+    }
   }
 }
 
-Ignition::getState() { return state; }
+bool Ignition::getState() const { return state; }
 
-Ignition::getFrequency() { return frequency; }
+float Ignition::getFrequency() const { return frequency; }

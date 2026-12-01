@@ -1,17 +1,20 @@
 #pragma once
 #include <chrono>
+#include <cstdint>
 
 class Ignition {
 private:
-  std::chrono::steady_clock::time_point timeIgnition;
-  float frequency;
-  bool state;
+  std::chrono::steady_clock::time_point timeIgnition{};
+  float frequency = 0.0f;
+  bool state = false;
 
 public:
-  void lerSwitch(bool switch);
-  void combustao(std::chrono::steady_clock::time_point dt_ms,
-                 bool isVehicleBlocked);
+  explicit Ignition(float Dfrequency = 0.0f);
+  ~Ignition();
 
-  bool getState();
-  float getFrequency();
-}
+  void lerSwitch(bool switchState);
+  void combustao(uint32_t dt_ms, bool isVehicleBlocked);
+
+  bool getState() const;
+  float getFrequency() const;
+};

@@ -1,37 +1,47 @@
 #include "battery.hpp"
+#include <algorithm>
 
-Baterry::Baterry(flaot adc_reading) {
-  medirTensao(adc_reading);
+Battery::Battery(float tensao_inicial_v) {
+  medirTensao(tensao_inicial_v);
   calcularSoC();
-  lowState = false;
-  criticalState = false;
+  isCritical();
+  isLow();
 }
 
-Battery::~Baterry() {
-  tensao = 0;
-  SoC = 0;
-  lowState = false;
-  criticalState = false;
+void Battery::medirTensao(float tensao_v) {
+  tensao = std::clamp(tensao_v, 0.0f, V_MAX);
 }
 
-Battery::medirTensao(float adc_reading) { tensao = adc_reading * (3.3 / 4095); }
+void Battery::medirTensaoAdc(uint16_t adc_raw) {
+  constexpr float INV_ADC_SCALE = V_MAX / ADC_MAX;
+  medirTensao(static_cast<float>(adc_raw) * INV_ADC_SCALE);
+}
 
 // Utilizar SoC padrão de bateria de 3.3V
-Battery::medirSoC() {
+void Battery::calcularSoC() {
   // Interpolação Linear
-  SoC = (tensão - CRITICAL_STATE) / DIFF_STATES;
+  constexpr float INV_DIFF = 1.0f / DIFF_STATES;
+  float raw = (tensao - CRITICAL_STATE) * INV_DIFF;
+  SoC = std::clamp(raw, 0.0f, 1.0f);
 }
 
-Battery::isLow() {
-  if (tensao < LOW_STATE)
-    return true;
-  return false;
+bool Battery::isLow() {
+  if (tensao <= LOW_STATE) {
+    lowState = true;
+  } else if (tensao > LOW_STATE + HYSTERESIS) {
+    lowState = false;
+  }
+  return lowState;
 }
 
-Battery::isCritical() {
-  if (tensao < CRITICAL_STATE)
-    return true;
-  return false;
+bool Battery::isCritical() {
+  if (tensao <= CRITICAL_STATE) {
+    criticalState = true;
+  } else if (tensao > CRITICAL_STATE + HYSTERESIS) {
+    criticalState = false;
+  }
+  return criticalState;
 }
 
-Battery::getSoC(){return SoC};
+float Battery::getTensao() const { return tensao; }
+float Battery::getSoC() const { return SoC; }
